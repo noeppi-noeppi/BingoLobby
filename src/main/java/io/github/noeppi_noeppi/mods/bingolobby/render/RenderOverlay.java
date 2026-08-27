@@ -8,6 +8,7 @@ import io.github.noeppi_noeppi.mods.bongo.Bongo;
 import io.github.noeppi_noeppi.mods.bongo.Keybinds;
 import io.github.noeppi_noeppi.mods.bongo.data.Team;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -16,12 +17,10 @@ import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
-import net.minecraftforge.client.gui.overlay.ForgeGui;
-import net.minecraftforge.client.gui.overlay.IGuiOverlay;
 import org.moddingx.libx.render.ClientTickHandler;
 import org.moddingx.libx.render.RenderHelper;
 
-public class RenderOverlay implements IGuiOverlay {
+public class RenderOverlay {
     
     public static RenderOverlay INSTANCE = new RenderOverlay();
     
@@ -33,12 +32,11 @@ public class RenderOverlay implements IGuiOverlay {
     private static final double relativeWidthMax = 0.3;
     private static final int padding = 4;
 
-    @Override
-    public void render(ForgeGui gui, GuiGraphics graphics, float partialTick, int windowWidth, int windowHeight) {
+    public void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
         Minecraft mc = Minecraft.getInstance();
+        int windowWidth = graphics.guiWidth();
+        int windowHeight = graphics.guiHeight();
         if (mc.level != null && mc.player != null && ModDimensions.LOBBY_DIMENSION.equals(mc.player.level().dimension()) && (mc.screen == null || mc.screen instanceof ChatScreen) && !Keybinds.BIG_OVERLAY.isDown()) {
-            gui.setupOverlayRenderState(true, false);
-
             Bongo bongo = Bongo.get(mc.level);
             Lobby lobby = Lobby.get(mc.level);
             ClientPacketListener netHandler = mc.player.connection;

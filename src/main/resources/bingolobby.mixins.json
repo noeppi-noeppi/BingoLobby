@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "compatibilityLevel": "JAVA_21",
+  "package": "io.github.noeppi_noeppi.mods.bingolobby.mixin",
+  "mixins": [
+    "BlockStateBaseMixin",
+    "FluidStateMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
