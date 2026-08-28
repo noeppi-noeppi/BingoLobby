@@ -12,7 +12,10 @@ import net.minecraft.world.level.Level;
 
 public class ModDimensions {
 
-    public static final ResourceKey<Level> LOBBY_DIMENSION = ResourceKey.create(Registries.DIMENSION, new ResourceLocation(BingoLobby.getInstance().modid, "lobby"));
+    public static final ResourceKey<Level> LOBBY_DIMENSION = ResourceKey.create(
+            Registries.DIMENSION,
+            ResourceLocation.fromNamespaceAndPath("bingolobby", "lobby")
+    );
 
     public static void init() {
         BingoLobby.getInstance().register(Registries.CHUNK_GENERATOR, "lobby_generator", BingoLobbyGenerator.CODEC);

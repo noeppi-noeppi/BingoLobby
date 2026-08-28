@@ -6,18 +6,14 @@ import io.github.noeppi_noeppi.mods.bingolobby.datagen.BingoLobbyBiomes;
 import io.github.noeppi_noeppi.mods.bingolobby.datagen.BingoLobbyDimensionTypes;
 import io.github.noeppi_noeppi.mods.bingolobby.datagen.BingoLobbyDimensions;
 import io.github.noeppi_noeppi.mods.bingolobby.network.LobbyNetwork;
-import io.github.noeppi_noeppi.mods.bingolobby.render.RenderOverlay;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
-import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.fml.DistExecutor;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
-import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
-import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModList;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.fml.loading.FMLEnvironment;
+import net.neoforged.neoforge.common.NeoForge;
 import org.moddingx.libx.datagen.DatagenSystem;
 import org.moddingx.libx.mod.ModXRegistration;
 import org.moddingx.libx.registration.RegistrationBuilder;
@@ -30,24 +26,26 @@ public final class BingoLobby extends ModXRegistration {
     private static BingoLobby instance;
     private static LobbyNetwork network;
     
-    public BingoLobby() {
+    public BingoLobby(IEventBus modEventBus) {
         instance = this;
         network = new LobbyNetwork(this);
 
         this.addRegistrationHandler(ModDimensions::init);
 
-        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> FMLJavaModLoadingContext.get().getModEventBus().addListener(this::registerGUIs));
+        if (FMLEnvironment.dist == Dist.CLIENT) {
+            BingoLobbyClient.init(modEventBus);
+        }
         
-        MinecraftForge.EVENT_BUS.addListener(LobbyCommands::register);
-        MinecraftForge.EVENT_BUS.register(new DestinationControlEvents());
-        MinecraftForge.EVENT_BUS.register(new LobbyEvents());
-        MinecraftForge.EVENT_BUS.register(new BongoEvents());
-        MinecraftForge.EVENT_BUS.register(new EventListener());
+        NeoForge.EVENT_BUS.addListener(LobbyCommands::register);
+        NeoForge.EVENT_BUS.register(new DestinationControlEvents());
+        NeoForge.EVENT_BUS.register(new LobbyEvents());
+        NeoForge.EVENT_BUS.register(new BongoEvents());
+        NeoForge.EVENT_BUS.register(new EventListener());
 
         DatagenSystem.create(this, system -> {
             system.addRegistryProvider(BingoLobbyBiomes::new);
             system.addRegistryProvider(BingoLobbyDimensionTypes::new);
-            system.addRegistryProvider(BingoLobbyDimensions::new);
+            system.addExtensionProvider(BingoLobbyDimensions::new);
         });
     }
     
@@ -74,11 +72,6 @@ public final class BingoLobby extends ModXRegistration {
 
     @Override
     protected void clientSetup(FMLClientSetupEvent event) {
-
-    }
-
-    @OnlyIn(Dist.CLIENT)
-    private void registerGUIs(RegisterGuiOverlaysEvent event) {
-        event.registerAbove(VanillaGuiOverlay.CHAT_PANEL.id(), "bongo", RenderOverlay.INSTANCE);
+        // Client-only listeners are installed by BingoLobbyClient.
     }
 }

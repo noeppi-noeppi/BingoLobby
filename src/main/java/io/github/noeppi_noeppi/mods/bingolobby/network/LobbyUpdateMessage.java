@@ -3,52 +3,52 @@ package io.github.noeppi_noeppi.mods.bingolobby.network;
 import io.github.noeppi_noeppi.mods.bingolobby.Lobby;
 import io.github.noeppi_noeppi.mods.bongo.network.BongoMessageType;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.network.NetworkEvent;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.moddingx.libx.network.PacketHandler;
-import org.moddingx.libx.network.PacketSerializer;
 
 import java.util.Objects;
-import java.util.function.Supplier;
 
-public record LobbyUpdateMessage(Lobby lobby, BongoMessageType type) {
-    
+public record LobbyUpdateMessage(Lobby lobby, BongoMessageType messageType) implements CustomPacketPayload {
+
+    public static final Type<LobbyUpdateMessage> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath("bingolobby", "update"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, LobbyUpdateMessage> STREAM_CODEC = StreamCodec.of(
+            LobbyUpdateMessage::encode, LobbyUpdateMessage::decode
+    );
+
     public LobbyUpdateMessage(Lobby lobby) {
         this(lobby, BongoMessageType.GENERIC);
     }
-    
-    public static class Serializer implements PacketSerializer<LobbyUpdateMessage> {
 
-        @Override
-        public Class<LobbyUpdateMessage> messageClass() {
-            return LobbyUpdateMessage.class;
-        }
-
-        @Override
-        public void encode(LobbyUpdateMessage msg, FriendlyByteBuf buffer) {
-            buffer.writeNbt(msg.lobby().save(new CompoundTag()));
-            buffer.writeUtf(msg.type().name());
-        }
-
-        @Override
-        public LobbyUpdateMessage decode(FriendlyByteBuf buffer) {
-            Lobby lobby = new Lobby();
-            lobby.load(Objects.requireNonNull(buffer.readNbt()));
-            return new LobbyUpdateMessage(lobby, BongoMessageType.valueOf(buffer.readUtf()));
-        }
+    private static void encode(RegistryFriendlyByteBuf buffer, LobbyUpdateMessage message) {
+        buffer.writeNbt(message.lobby.save(new CompoundTag(), buffer.registryAccess()));
+        buffer.writeEnum(message.messageType);
     }
-    
-    public static class Handler implements PacketHandler<LobbyUpdateMessage> {
 
-        @Override
-        public Target target() {
-            return Target.MAIN_THREAD;
+    private static LobbyUpdateMessage decode(RegistryFriendlyByteBuf buffer) {
+        Lobby lobby = new Lobby();
+        lobby.load(Objects.requireNonNull(buffer.readNbt()), buffer.registryAccess());
+        return new LobbyUpdateMessage(lobby, buffer.readEnum(BongoMessageType.class));
+    }
+
+    @Override
+    public Type<LobbyUpdateMessage> type() {
+        return TYPE;
+    }
+
+    public static class Handler extends PacketHandler<LobbyUpdateMessage> {
+
+        public Handler() {
+            super(PacketFlow.CLIENTBOUND, STREAM_CODEC, TYPE);
         }
 
         @Override
-        public boolean handle(LobbyUpdateMessage msg, Supplier<NetworkEvent.Context> ctx) {
-            Lobby.updateClient(msg.lobby(), msg.type());
-            return true;
+        public void handle(LobbyUpdateMessage message, IPayloadContext context) {
+            Lobby.updateClient(message.lobby, message.messageType);
         }
     }
 }

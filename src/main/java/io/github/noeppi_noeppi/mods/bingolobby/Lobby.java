@@ -7,6 +7,7 @@ import io.github.noeppi_noeppi.mods.bongo.data.Team;
 import io.github.noeppi_noeppi.mods.bongo.network.BongoMessageType;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -30,6 +31,7 @@ import java.util.stream.Collectors;
 public class Lobby extends SavedData {
     
     public static final String ID = BingoLobby.getInstance().modid;
+    private static final SavedData.Factory<Lobby> FACTORY = new SavedData.Factory<>(Lobby::new, Lobby::new);
 
     private static Lobby clientInstance;
     private static Minecraft mc = null;
@@ -37,7 +39,7 @@ public class Lobby extends SavedData {
     public static Lobby get(Level level) {
         if (!level.isClientSide) {
             DimensionDataStorage storage = ((ServerLevel) level).getServer().overworld().getDataStorage();
-            Lobby lobby = storage.computeIfAbsent(Lobby::new, Lobby::new, ID);
+            Lobby lobby = storage.computeIfAbsent(FACTORY, ID);
             lobby.level = (ServerLevel) level;
             return lobby;
         } else {
@@ -66,9 +68,9 @@ public class Lobby extends SavedData {
         this.countdown = -1;
     }
     
-    public Lobby(CompoundTag nbt) {
+    public Lobby(CompoundTag nbt, HolderLookup.Provider registries) {
         this();
-        this.load(nbt);
+        this.load(nbt, registries);
     }
 
     public boolean vip(Player player) {
@@ -124,7 +126,7 @@ public class Lobby extends SavedData {
 
     @Nonnull
     @Override
-    public CompoundTag save(@Nonnull CompoundTag compound) {
+    public CompoundTag save(@Nonnull CompoundTag compound, @Nonnull HolderLookup.Provider registries) {
         ListTag vipList = new ListTag();
         for (UUID uid : this.vips) {
             CompoundTag entry = new CompoundTag();
@@ -141,7 +143,7 @@ public class Lobby extends SavedData {
         return compound;
     }
 
-    public void load(@Nonnull CompoundTag nbt) {
+    public void load(@Nonnull CompoundTag nbt, @Nonnull HolderLookup.Provider registries) {
         this.vips.clear();
         if (nbt.contains("vips", Tag.TAG_LIST)) {
             ListTag vipList = nbt.getList("vips", Tag.TAG_COMPOUND);

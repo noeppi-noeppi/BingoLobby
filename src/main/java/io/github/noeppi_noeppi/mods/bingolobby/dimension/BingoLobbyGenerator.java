@@ -1,7 +1,7 @@
 package io.github.noeppi_noeppi.mods.bingolobby.dimension;
 
-import com.mojang.serialization.Codec;
-import io.github.noeppi_noeppi.mods.bingolobby.BingoLobby;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.noeppi_noeppi.mods.bingolobby.config.LobbyConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.WorldGenRegion;
@@ -16,21 +16,19 @@ import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.blending.Blender;
-import org.moddingx.libx.annotation.api.Codecs;
-import org.moddingx.libx.annotation.codec.PrimaryConstructor;
 
 import javax.annotation.Nonnull;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.Executor;
 
 public class BingoLobbyGenerator extends ChunkGenerator {
 
-    public static final Codec<BingoLobbyGenerator> CODEC = Codecs.get(BingoLobby.class, BingoLobbyGenerator.class);
+    public static final MapCodec<BingoLobbyGenerator> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+            BiomeSource.CODEC.fieldOf("biome_source").forGetter(generator -> generator.biomeSource)
+    ).apply(instance, BingoLobbyGenerator::new));
 
     public final BiomeSource biomeSource;
 
-    @PrimaryConstructor
     public BingoLobbyGenerator(BiomeSource biomeSource) {
         super(biomeSource);
         this.biomeSource = biomeSource;
@@ -38,7 +36,7 @@ public class BingoLobbyGenerator extends ChunkGenerator {
 
     @Nonnull
     @Override
-    protected Codec<? extends ChunkGenerator> codec() {
+    protected MapCodec<? extends ChunkGenerator> codec() {
         return CODEC;
     }
 
@@ -93,7 +91,7 @@ public class BingoLobbyGenerator extends ChunkGenerator {
     
     @Nonnull
     @Override
-    public CompletableFuture<ChunkAccess> fillFromNoise(@Nonnull Executor executor, @Nonnull Blender blender, @Nonnull RandomState random, @Nonnull StructureManager structures, @Nonnull ChunkAccess chunk) {
+    public CompletableFuture<ChunkAccess> fillFromNoise(@Nonnull Blender blender, @Nonnull RandomState random, @Nonnull StructureManager structures, @Nonnull ChunkAccess chunk) {
         return CompletableFuture.completedFuture(chunk);
     }
 

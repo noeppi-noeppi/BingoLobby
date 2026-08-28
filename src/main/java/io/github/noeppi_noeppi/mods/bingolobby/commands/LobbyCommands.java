@@ -1,13 +1,13 @@
 package io.github.noeppi_noeppi.mods.bingolobby.commands;
 
 import net.minecraft.world.item.DyeColor;
-import net.minecraftforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 import static com.mojang.brigadier.arguments.IntegerArgumentType.integer;
 import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 import static net.minecraft.commands.arguments.EntityArgument.players;
-import static org.moddingx.libx.command.EnumArgument2.enumArgument;
+import static org.moddingx.libx.command.EnumArgumentIgnoreCase.enumArgument;
 
 public class LobbyCommands {
 

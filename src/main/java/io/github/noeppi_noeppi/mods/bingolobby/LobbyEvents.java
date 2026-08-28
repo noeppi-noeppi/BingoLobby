@@ -5,26 +5,49 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.EntityMobGriefingEvent;
-import net.minecraftforge.event.entity.living.LivingAttackEvent;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.event.entity.living.MobSpawnEvent;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import net.minecraftforge.event.level.BlockEvent;
-import net.minecraftforge.event.level.ExplosionEvent;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.neoforged.neoforge.event.entity.EntityMobGriefingEvent;
+import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.level.ExplosionEvent;
+import net.neoforged.neoforge.event.level.block.CropGrowEvent;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.bus.api.ICancellableEvent;
 
 public class LobbyEvents {
 
-    @SubscribeEvent
-    public void onInteract(PlayerInteractEvent event) {
+    private void onInteract(PlayerInteractEvent event, ICancellableEvent cancellableEvent) {
         if (event.getEntity().level().dimension().equals(ModDimensions.LOBBY_DIMENSION) && !event.getEntity().hasPermissions(2)) {
-            if (event.isCancelable()) {
-                event.setCanceled(true);
-            }
+            cancellableEvent.setCanceled(true);
         }
+    }
+
+    @SubscribeEvent
+    public void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
+        this.onInteract(event, event);
+    }
+
+    @SubscribeEvent
+    public void onEntityInteractSpecific(PlayerInteractEvent.EntityInteractSpecific event) {
+        this.onInteract(event, event);
+    }
+
+    @SubscribeEvent
+    public void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
+        this.onInteract(event, event);
+    }
+
+    @SubscribeEvent
+    public void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
+        this.onInteract(event, event);
+    }
+
+    @SubscribeEvent
+    public void onLeftClickBlock(PlayerInteractEvent.LeftClickBlock event) {
+        this.onInteract(event, event);
     }
     
     @SubscribeEvent
@@ -33,7 +56,7 @@ public class LobbyEvents {
             //noinspection ConstantConditions
             if (event.getEntity() != null && event.getEntity().level() != null && event.getEntity().level().dimension() != null) {
                 if (event.getEntity().level().dimension().equals(ModDimensions.LOBBY_DIMENSION)) {
-                    event.setResult(Event.Result.DENY);
+                    event.setCanGrief(false);
                 }
             }
         } catch(NullPointerException e) {
@@ -81,9 +104,9 @@ public class LobbyEvents {
     }
     
     @SubscribeEvent
-    public void cropGrow(BlockEvent.CropGrowEvent.Pre event) {
+    public void cropGrow(CropGrowEvent.Pre event) {
         if (event.getLevel() instanceof Level && ((Level) event.getLevel()).dimension().equals(ModDimensions.LOBBY_DIMENSION)) {
-            event.setResult(Event.Result.DENY);
+            event.setResult(CropGrowEvent.Pre.Result.DO_NOT_GROW);
         }
     }
     
@@ -95,7 +118,7 @@ public class LobbyEvents {
     }
     
     @SubscribeEvent(receiveCanceled = true)
-    public void mobSpawnAttempt(MobSpawnEvent.FinalizeSpawn event) {
+    public void mobSpawnAttempt(FinalizeSpawnEvent event) {
         Level level;
         if (event.getLevel() instanceof Level) level = (Level) event.getLevel();
         else level = event.getEntity().level();
@@ -106,35 +129,29 @@ public class LobbyEvents {
     }
     
     @SubscribeEvent
-    public void livingAttack(LivingAttackEvent event) {
-        if (!event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY) && event.getEntity().level().dimension().equals(ModDimensions.LOBBY_DIMENSION) && (!(event.getSource().getEntity() instanceof Player) || !event.getSource().getEntity().hasPermissions(2))) {
-            event.setCanceled(true);
-        }
-    }
-    
-    @SubscribeEvent
-    public void livingHurt(LivingHurtEvent event) {
+    public void livingHurt(LivingIncomingDamageEvent event) {
         if (!event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY) && event.getEntity().level().dimension().equals(ModDimensions.LOBBY_DIMENSION) && (event.getEntity() instanceof Player || !(event.getSource().getEntity() instanceof Player) || !event.getSource().getEntity().hasPermissions(2))) {
             event.setCanceled(true);
         }
     }
     
     @SubscribeEvent
-    public void playerTick(TickEvent.PlayerTickEvent event) {
-        if (!event.player.level().isClientSide && !event.player.isDeadOrDying() && event.player.tickCount % 20 == 0 && event.player.level().dimension().equals(ModDimensions.LOBBY_DIMENSION)) {
-            event.player.setHealth(Math.max(1, event.player.getMaxHealth()));
-            event.player.getFoodData().setFoodLevel(20);
-            event.player.setAirSupply(event.player.getMaxAirSupply());
-            event.player.setRemainingFireTicks(0);
-            if (event.player.getY() < -3 && event.player instanceof ServerPlayer) {
-                ModDimensions.teleportToLobby((ServerPlayer) event.player, false);
+    public void playerTick(PlayerTickEvent.Post event) {
+        Player player = event.getEntity();
+        if (!player.level().isClientSide && !player.isDeadOrDying() && player.tickCount % 20 == 0 && player.level().dimension().equals(ModDimensions.LOBBY_DIMENSION)) {
+            player.setHealth(Math.max(1, player.getMaxHealth()));
+            player.getFoodData().setFoodLevel(20);
+            player.setAirSupply(player.getMaxAirSupply());
+            player.setRemainingFireTicks(0);
+            if (player.getY() < -3 && player instanceof ServerPlayer serverPlayer) {
+                ModDimensions.teleportToLobby(serverPlayer, false);
             }
         }
     }
     
     @SubscribeEvent
-    public void levelTick(TickEvent.LevelTickEvent event) {
-        if (!event.level.dimension().equals(ModDimensions.LOBBY_DIMENSION) && event.level instanceof ServerLevel level) {
+    public void levelTick(LevelTickEvent.Post event) {
+        if (!event.getLevel().dimension().equals(ModDimensions.LOBBY_DIMENSION) && event.getLevel() instanceof ServerLevel level) {
             level.setWeatherParameters(6000, 0, false, false);
         }
     }

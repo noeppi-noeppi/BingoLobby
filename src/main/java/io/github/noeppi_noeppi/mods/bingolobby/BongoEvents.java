@@ -6,7 +6,7 @@ import io.github.noeppi_noeppi.mods.bongo.event.BongoPickLevelEvent;
 import io.github.noeppi_noeppi.mods.bongo.event.BongoStopEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.neoforged.bus.api.SubscribeEvent;
 
 public class BongoEvents {
 
